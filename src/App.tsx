@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { supabase } from './lib/supabase'
 import AuthProvider from './auth/AuthProvider'
 import { useAuth } from './auth/useAuth'
+import { canAccessAdmin } from './auth/permissions'
 import AuthScreen from './auth/AuthScreen'
 import StatusScreen from './auth/StatusScreen'
 import Layout from './components/Layout'
@@ -40,8 +41,10 @@ import Profile from './pages/Profile'
  * 졸업생은 시간표를 입력하지 않으므로 이 관문 없이 모든 화면이 열린다.
  */
 function ApprovedApp({ userId }: { userId: string }) {
+  const { profile } = useAuth()
   const [done, setDone] = useState<boolean | null>(null)
   const [alumni, setAlumni] = useState(false)
+  const [alumniVerified, setAlumniVerified] = useState(false)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
@@ -54,6 +57,7 @@ function ApprovedApp({ userId }: { userId: string }) {
       if (s.error) return setFailed(true)
       // 졸업 표시를 못 읽어도 앱 전체를 막지 않고 현재 부원으로 본다
       setAlumni(!a.error && Boolean(a.data))
+      setAlumniVerified(!a.error)
       setDone(Boolean(s.data))
     })
     return () => {
@@ -88,16 +92,17 @@ function ApprovedApp({ userId }: { userId: string }) {
 
   /** 화면 전체가 열리는 상태: 시간표 입력을 마쳤거나 졸업생이다 */
   const open = done || alumni
+  const isAdmin = canAccessAdmin(profile, alumni, alumniVerified)
 
   return (
     <>
     <StartAtHub open={open} />
     <Routes>
-      <Route element={<Layout locked={!open} alumni={alumni} />}>
+      <Route element={<Layout locked={!open} alumni={alumni} alumniVerified={alumniVerified} />}>
         <Route path="schedule" element={<Schedule done={done} onComplete={complete} />} />
         {open && (
           <>
-            <Route index element={<Hub alumni={alumni} />} />
+            <Route index element={<Hub alumni={alumni} alumniVerified={alumniVerified} />} />
             <Route path="calendar" element={<Calendar />} />
             <Route path="common" element={<Common />} />
             <Route path="members" element={<Members />} />
@@ -125,7 +130,9 @@ function ApprovedApp({ userId }: { userId: string }) {
             <Route path="explore/external" element={<External />} />
           </>
         )}
-        <Route path="admin" element={<Admin />} />
+        <Route path="admin" element={isAdmin ? <Admin /> : <Navigate to={open ? "/" : "/schedule"} replace />} />
+        <Route path="admin/content" element={isAdmin && open ? <ContentPlanner /> : <Navigate to={isAdmin ? "/admin" : open ? "/" : "/schedule"} replace />} />
+        <Route path="admin/meetings" element={isAdmin && open ? <MeetingNotes /> : <Navigate to={isAdmin ? "/admin" : open ? "/" : "/schedule"} replace />} />
         <Route path="withdraw" element={<Withdraw />} />
         <Route path="profile" element={<Profile />} />
         <Route path="*" element={<Navigate to={open ? '/' : '/schedule'} replace />} />
@@ -159,7 +166,7 @@ function Gate() {
   if (profile.status === 'rejected') return <StatusScreen kind="rejected" />
   if (profile.status === 'removed') return <StatusScreen kind="removed" />
 
-  return <ApprovedApp userId={profile.id} />
+  return <ApprovedApp key={profile.id} userId={profile.id} />
 }
 
 export default function App() {

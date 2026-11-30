@@ -26,7 +26,7 @@ export default function AreaNav({ area, alumni }: { area: Area; alumni: boolean 
         ← 처음으로
       </Link>
       {items.map((item) => (
-        <NavLink key={item.to} to={item.to}>
+        <NavLink key={item.to} to={item.to} end={item.to === "/admin"}>
           {item.label}
         </NavLink>
       ))}

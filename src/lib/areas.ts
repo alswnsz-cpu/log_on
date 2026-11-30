@@ -2,7 +2,7 @@
  * 영역(허브 카드)과 메뉴 설정표. 새 화면을 추가할 때는 여기에 항목을 넣는다.
  * 허브와 영역 메뉴가 모두 이 표와 visibleItems 를 쓰므로 서로 어긋나지 않는다.
  */
-export type AreaKey = 'plan' | 'records' | 'portfolio' | 'explore'
+export type AreaKey = 'plan' | 'records' | 'portfolio' | 'explore' | 'admin'
 
 export interface AreaItem {
   label: string
@@ -20,6 +20,7 @@ export interface Area {
   paths: string[]
   /** 메뉴 항목. 비어 있으면 허브에서 "준비 중" 카드로 보인다. */
   items: AreaItem[]
+  adminOnly?: boolean
 }
 
 export const AREAS: Area[] = [
@@ -75,6 +76,18 @@ export const AREAS: Area[] = [
       { label: '사이트 정리', to: '/explore/sites' },
       { label: '교내활동', to: '/explore/campus' },
       { label: '대외활동', to: '/explore/external' },
+    ],
+  },
+  {
+    key: 'admin',
+    label: '관리자',
+    description: '회원 및 동아리 운영 업무를 관리해요.',
+    paths: ['/admin'],
+    adminOnly: true,
+    items: [
+      { label: '회원 관리', to: '/admin' },
+      { label: '콘텐츠 플래너', to: '/admin/content' },
+      { label: '회의 변경 이력 관리', to: '/admin/meetings' },
     ],
   },
 ]
