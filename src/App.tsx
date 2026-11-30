@@ -7,6 +7,7 @@ import { canAccessAdmin } from './auth/permissions'
 import AuthScreen from './auth/AuthScreen'
 import StatusScreen from './auth/StatusScreen'
 import Layout from './components/Layout'
+import ScheduleTabs from './components/ScheduleTabs'
 import StartAtHub, { ResetStartAtHub } from './components/StartAtHub'
 import Calendar from './pages/Calendar'
 import Hub from './pages/Hub'
@@ -99,13 +100,13 @@ function ApprovedApp({ userId }: { userId: string }) {
     <StartAtHub open={open} />
     <Routes>
       <Route element={<Layout locked={!open} alumni={alumni} alumniVerified={alumniVerified} />}>
-        <Route path="schedule" element={<Schedule done={done} onComplete={complete} />} />
+        <Route path="schedule" element={<><ScheduleTabs alumni={alumni} open={open} /><Schedule done={done} onComplete={complete} /></>} />
         {open && (
           <>
             <Route index element={<Hub alumni={alumni} alumniVerified={alumniVerified} />} />
             <Route path="calendar" element={<Calendar />} />
-            <Route path="common" element={<Common />} />
-            <Route path="members" element={<Members />} />
+            <Route path="common" element={<><ScheduleTabs alumni={alumni} open={open} /><Common /></>} />
+            <Route path="members" element={<><ScheduleTabs alumni={alumni} open={open} /><Members /></>} />
             <Route path="meetings" element={<MeetingNotes />} />
             <Route path="content" element={<ContentPlanner />} />
             <Route path="tasks" element={<ContentTasks />} />

@@ -1857,3 +1857,72 @@ a.feed-title:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* Schedule navigation tabs */
+.schedule-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 5px;
+  margin-bottom: 16px;
+  border: 1px solid rgba(100, 116, 139, 0.22);
+  border-radius: 12px;
+  background: rgba(100, 116, 139, 0.08);
+}
+
+.schedule-tab {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.schedule-tab:hover:not(.active) {
+  background: rgba(100, 116, 139, 0.14);
+}
+
+.schedule-tab.active {
+  background: var(--brand-600, #2454db);
+  color: #fff;
+}
+
+.schedule-tab:focus-visible {
+  outline: 2px solid var(--brand-600, #2454db);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .schedule-tabs {
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: 12px;
+  }
+
+  .schedule-tab {
+    padding: 9px 4px;
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .schedule-tab {
+    transition: none;
+  }
+}

@@ -32,9 +32,7 @@ export const AREAS: Area[] = [
     items: [
       { label: '달력', to: '/calendar' },
       { label: '공지사항', to: '/notices' },
-      { label: '내 시간표', to: '/schedule', hideForAlumni: true },
-      { label: '공통 시간', to: '/common', hideForAlumni: true },
-      { label: '멤버별', to: '/members' },
+      { label: '시간표', to: '/schedule' },
       { label: '콘텐츠 플래너', to: '/content', hideForAlumni: true },
       { label: '담당자별 업무', to: '/tasks', hideForAlumni: true },
       { label: '회의 변경 이력', to: '/meetings' },
@@ -99,5 +97,11 @@ export function areaOfPath(pathname: string): Area | null {
 
 /** 졸업생이면 숨김 표시가 된 항목을 뺀 메뉴 */
 export function visibleItems(area: Area, alumni: boolean): AreaItem[] {
-  return area.items.filter((item) => !(alumni && item.hideForAlumni))
+  return area.items
+    .filter((item) => !(alumni && item.hideForAlumni))
+    .map((item) =>
+      alumni && area.key === 'plan' && item.to === '/schedule'
+        ? { ...item, to: '/members' }
+        : item,
+    )
 }
