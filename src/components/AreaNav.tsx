@@ -11,6 +11,10 @@ export default function AreaNav({ area, alumni }: { area: Area; alumni: boolean 
   const { pathname } = useLocation()
   const items = visibleItems(area, alumni)
   const schedulePaths = ['/schedule', '/common', '/members']
+  const activityPaths = ['/records', '/projects', '/agendas', '/decisions']
+  const isActivityPath = activityPaths.some(
+    (path) => pathname === path || pathname.startsWith(`${path}/`),
+  )
 
   useEffect(() => {
     // 칩 줄이 가로로 넘칠 때만, 지금 메뉴가 가운데 오도록 줄만 스크롤한다(화면 전체는 움직이지 않는다)
@@ -35,7 +39,10 @@ export default function AreaNav({ area, alumni }: { area: Area; alumni: boolean 
             isActive ||
             (area.key === 'plan' &&
               schedulePaths.includes(item.to) &&
-              schedulePaths.includes(pathname))
+              schedulePaths.includes(pathname)) ||
+            (area.key === 'records' &&
+              item.to === '/records' &&
+              isActivityPath)
               ? 'active'
               : undefined
           }

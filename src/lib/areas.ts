@@ -42,13 +42,9 @@ export const AREAS: Area[] = [
     key: 'records',
     label: '활동 기록',
     description: '활동 기록과 토론, 활동 사진을 모아 봐요.',
-    paths: ['/records', '/projects', '/agendas', '/decisions', '/notes', '/archive', '/logistics-insight', '/resource-library'],
+    paths: ['/records', '/projects', '/agendas', '/decisions', '/archive', '/logistics-insight', '/resource-library'],
     items: [
       { label: '활동 기록', to: '/records' },
-      { label: '공모전·프로젝트', to: '/projects' },
-      // 결론은 토론 화면의 "확정 및 결론" 탭으로 합쳤다(예전 /decisions 주소는 그 탭으로 이동한다)
-      { label: '토론', to: '/agendas' },
-      { label: '개별 노트', to: '/notes' },
       { label: '아카이브', to: '/archive' },
       { label: '물류 인사이트', to: '/logistics-insight' },
       { label: '자료실', to: '/resource-library' },

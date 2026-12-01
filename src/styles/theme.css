@@ -1926,3 +1926,31 @@ a.feed-title:hover {
     transition: none;
   }
 }
+
+/* Activity record navigation tabs */
+.activity-tabs .schedule-tab {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: 1.35;
+}
+
+@media (max-width: 600px) {
+  .activity-tabs .schedule-tab {
+    padding: 10px 4px;
+    font-size: 13px;
+  }
+
+  .activity-tabs .schedule-tab:nth-child(1) {
+    flex: 1 1 0;
+  }
+
+  .activity-tabs .schedule-tab:nth-child(2) {
+    flex: 1.6 1 0;
+  }
+
+  .activity-tabs .schedule-tab:nth-child(3) {
+    flex: 0.8 1 0;
+  }
+}

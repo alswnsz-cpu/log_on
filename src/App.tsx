@@ -8,6 +8,7 @@ import AuthScreen from './auth/AuthScreen'
 import StatusScreen from './auth/StatusScreen'
 import Layout from './components/Layout'
 import ScheduleTabs from './components/ScheduleTabs'
+import ActivityTabs from './components/ActivityTabs'
 import StartAtHub, { ResetStartAtHub } from './components/StartAtHub'
 import Calendar from './pages/Calendar'
 import Hub from './pages/Hub'
@@ -32,7 +33,6 @@ import ContentPlanner from './pages/ContentPlanner'
 import ContentTasks from './pages/ContentTasks'
 import ActivityRecords from './pages/ActivityRecords'
 import Projects from './pages/Projects'
-import Notes from './pages/Notes'
 import Admin from './pages/Admin'
 import Withdraw from './pages/Withdraw'
 import Profile from './pages/Profile'
@@ -110,11 +110,11 @@ function ApprovedApp({ userId }: { userId: string }) {
             <Route path="meetings" element={<MeetingNotes />} />
             <Route path="content" element={<ContentPlanner />} />
             <Route path="tasks" element={<ContentTasks />} />
-            <Route path="records" element={<ActivityRecords />} />
-            <Route path="projects" element={<Projects />} />
-            <Route path="notes" element={<Notes />} />
-            <Route path="agendas" element={<Agendas />} />
-            <Route path="agendas/:id" element={<AgendaDetail />} />
+            <Route path="records" element={<><ActivityTabs /><ActivityRecords /></>} />
+            <Route path="projects" element={<><ActivityTabs /><Projects /></>} />
+            <Route path="notes" element={<Navigate to="/records" replace />} />
+            <Route path="agendas" element={<><ActivityTabs /><Agendas /></>} />
+            <Route path="agendas/:id" element={<><ActivityTabs /><AgendaDetail /></>} />
             {/* 예전 결론 주소: 저장된 링크가 열리도록 토론의 "확정 및 결론" 탭으로 보낸다 */}
             <Route path="decisions" element={<Navigate to="/agendas?tab=decided" replace />} />
             <Route path="archive" element={<Archive />} />
