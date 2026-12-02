@@ -222,7 +222,7 @@
 - Missing attachment files: 0.
 - Exhaustive server-side concurrency testing: pending.
 - SQL 39~41 production deployment: NOT APPLIED.
-- SQL 38 source integration: included; combined testing pending.
+- SQL 38 source integration: completed; browser tests PASS (user reported).
 
 
 ### 42. add_content_planner_overhaul.sql
@@ -243,7 +243,7 @@
 
 ## SQL 39-42 deployment notes
 
-- SQL 38 source integration included; compatibility testing pending.
+- SQL 38-42 combined browser testing completed (user reported PASS).
 - Proposed deployment order: 38 -> 39 -> 40 -> 41 -> 42 (verify production state and compatibility first).
 - Verify SQL 38 compatibility before production deployment.
 - Back up production data and storage before applying changes.
@@ -251,3 +251,22 @@
 - Coordinate database migration and frontend deployment.
 - Do not rerun previously installed migrations blindly.
 - Exhaustive server-side concurrency testing remains pending.
+
+## Final integrated release verification
+
+- Integration commit: b6d2f98.
+- Merge conflicts: 0.
+- TypeScript and Vite production build: PASS.
+- Debate unit tests: 9/9 PASS.
+- Personal test DB SQL 38-42: installed.
+- Combined browser tests: 19/19 PASS (user reported).
+- Admin, member and alumni access: PASS.
+- Debate workflow and MVP voting: PASS.
+- Content planner and multiple assignees: PASS.
+- News scrap tasks and attachments: PASS.
+- Existing debate records: PASS.
+- Production DB: NOT APPLIED.
+- Production deployment: PENDING.
+- Production backup and recovery verification: PENDING.
+- Exhaustive server-side concurrency testing: PENDING.
+- Bundle size warning: non-blocking.
