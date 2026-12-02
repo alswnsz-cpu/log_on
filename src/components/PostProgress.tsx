@@ -1,3 +1,4 @@
+import { getAssigneeIds } from '../lib/contentPlanner'
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { POST_STATUSES, STATUS_LABEL, type ContentPost, type PostStatus } from '../lib/contentPlanner'
@@ -18,7 +19,7 @@ interface Props {
  */
 export default function PostProgress({ post, meId, canManage, onChanged, onError }: Props) {
   const [busy, setBusy] = useState(false)
-  const editable = canManage || post.assignee_id === meId
+  const editable = canManage || getAssigneeIds(post).includes(meId)
 
   async function apply(status: PostStatus, review: boolean) {
     onError(null)

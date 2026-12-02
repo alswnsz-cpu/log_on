@@ -1,3 +1,11 @@
+import {
+  compareMembers,
+  getContentDefaults,
+} from '../lib/organization'
+import {
+  getAssigneeIds,
+  getTypeLabel,
+} from '../lib/contentPlanner'
 import { useRef, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/useAuth'
@@ -9,7 +17,7 @@ import {
   POST_STATUSES,
   POST_TYPES,
   TYPE_COLOR,
-  TYPE_LABEL,
+
   formatKst,
   fromKstLocal,
   isOpen,
@@ -34,7 +42,8 @@ interface PostForm {
   type: PostType
   /** 게시 예정일시(한국 시간) 'YYYY-MM-DDTHH:mm' */
   when: string
-  assignee: string
+  assignees: string[]
+  customType: string
   status: PostStatus
   reviewDone: boolean
   caption: string
@@ -45,9 +54,10 @@ const WEEKDAYS_MON = ['월', '화', '수', '목', '금', '토', '일']
 
 const emptyForm = (date: string): PostForm => ({
   title: '',
-  type: 'card_news',
-  when: `${date}T18:00`,
-  assignee: '',
+  type: 'daily',
+  when: `${date}T23:59`,
+  assignees: [],
+  customType: '',
   status: 'planning',
   reviewDone: false,
   caption: '',
@@ -93,6 +103,10 @@ export default function ContentPlanner() {
 
   const today = todayKst()
   const summary = summarizeWeek(posts, weekStart)
+  const visibleTypes = POST_TYPES.filter(type =>
+    !['card_news', 'reels', 'live'].includes(type.value)
+    || summary.byType[type.value] > 0
+  )
   const gaps = tightGaps(posts)
   const dates = weekDates(weekStart)
   const byDate = new Map<string, ContentPost[]>()
@@ -101,17 +115,52 @@ export default function ContentPlanner() {
     byDate.set(date, [...(byDate.get(date) ?? []), p])
   }
   const listed = onlyOpen ? posts.filter(isOpen) : posts
+  const assigneeNames = (p: ContentPost) =>
+    getAssigneeIds(p)
+      .map(id => names.get(id) ?? '탈퇴한 부원')
+      .sort(compareMembers)
+
   const assigneeName = (p: ContentPost) =>
-    p.assignee_id ? (names.get(p.assignee_id) ?? '탈퇴한 부원') : '담당자 없음'
+    assigneeNames(p).join(', ') || '담당자 없음'
+
+  function suggestedIds(type: PostType) {
+    const suggested = getContentDefaults(type).suggestedAssignees
+    return assignable
+      .filter(person => suggested.includes(person.name))
+      .map(person => person.id)
+  }
+
+  function changeType(type: PostType) {
+    setForm(current => current ? {
+      ...current,
+      type,
+      customType: '',
+      assignees: editingId === null ? suggestedIds(type) : current.assignees,
+    } : null)
+  }
+
+  function toggleAssignee(id: string) {
+    setForm(current => current ? {
+      ...current,
+      assignees: current.assignees.includes(id)
+        ? current.assignees.filter(value => value !== id)
+        : [...current.assignees, id],
+    } : null)
+  }
   // 현재 담당자가 졸업생이라 고를 수 없는 경우를 알리기 위해
   const editingPost = editingId === null ? null : (posts.find((p) => p.id === editingId) ?? null)
-  const assigneeGone =
-    editingPost?.assignee_id != null && !assignable.some((x) => x.id === editingPost.assignee_id)
+  const assigneeGone = editingPost !== null &&
+    getAssigneeIds(editingPost).some(
+      id => !assignable.some(person => person.id === id)
+    )
 
   function openAdd(date: string) {
     setEditingId(null)
     setFormError(null)
-    setForm(emptyForm(date))
+    setForm({
+      ...emptyForm(date),
+      assignees: suggestedIds('daily'),
+    })
   }
 
   function openEdit(p: ContentPost) {
@@ -121,7 +170,10 @@ export default function ContentPlanner() {
       title: p.title,
       type: p.post_type,
       when: toKstLocal(p.scheduled_at),
-      assignee: p.assignee_id && assignable.some((x) => x.id === p.assignee_id) ? p.assignee_id : '',
+      assignees: getAssigneeIds(p).filter(
+        id => assignable.some(person => person.id === id)
+      ),
+      customType: p.custom_type_name ?? '',
       status: p.status,
       reviewDone: p.review_done,
       caption: p.caption ?? '',
@@ -137,7 +189,13 @@ export default function ContentPlanner() {
 
   async function save(e: FormEvent) {
     e.preventDefault()
-    if (!form) return
+    if (!form || saving || !canManage) return
+
+    if (form.type === 'custom' &&
+        (!form.customType.trim() ||
+         form.customType.trim().length > 50)) {
+      return setFormError('사용자 지정 유형은 1~50자로 입력해 주세요.')
+    }
     const title = form.title.trim()
     const scheduledAt = fromKstLocal(form.when)
     const url = form.url.trim()
@@ -149,27 +207,33 @@ export default function ContentPlanner() {
     }
     setFormError(null)
     setSaving(true)
-    const values = {
-      title,
-      post_type: form.type,
-      scheduled_at: scheduledAt,
-      assignee_id: form.assignee || null,
-      status: form.status,
-      review_done: form.reviewDone,
-      caption: form.caption.trim() || null,
-      material_url: url || null,
+    try {
+      const result = await supabase.rpc('save_content_post', {
+        p_post: editingId,
+        p_title: title,
+        p_type: form.type,
+        p_custom_type: form.type === 'custom'
+          ? form.customType.trim()
+          : null,
+        p_scheduled_at: scheduledAt,
+        p_users: form.assignees,
+        p_status: form.status,
+        p_review_done: form.reviewDone,
+        p_caption: form.caption.trim() || null,
+        p_material_url: url || null,
+      })
+
+      if (result.error || result.data == null) {
+        return setFormError('저장하지 못했습니다. 담당자와 입력 내용을 확인해 주세요.')
+      }
+
+      closeForm()
+      await reload()
+    } catch {
+      setFormError('저장 요청에 실패했습니다.')
+    } finally {
+      setSaving(false)
     }
-    // 권한이 없으면 오류 없이 0행이 바뀌므로, 바뀐 행이 있는지로 성공을 판단한다
-    const result =
-      editingId === null
-        ? await supabase.from('content_posts').insert(values).select('id')
-        : await supabase.from('content_posts').update(values).eq('id', editingId).select('id')
-    setSaving(false)
-    if (result.error || (result.data?.length ?? 0) === 0) {
-      return setFormError('저장하지 못했습니다. 권한을 확인하고, 담당자가 졸업생이면 다시 지정해 주세요.')
-    }
-    closeForm()
-    await reload()
   }
 
   async function remove(p: ContentPost) {
@@ -220,31 +284,134 @@ export default function ContentPlanner() {
             </label>
             <label>
               유형
-              <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as PostType })}>
-                {POST_TYPES.map((t) => (
+              <select value={form.type} disabled={saving}
+                onChange={e => changeType(e.target.value as PostType)}>
+                {POST_TYPES.filter(t =>
+                  !['card_news', 'reels', 'live'].includes(t.value)
+                  || t.value === form.type
+                ).map((t) => (
                   <option key={t.value} value={t.value}>
                     {t.label}
                   </option>
                 ))}
               </select>
             </label>
+            {form.type === 'custom' && (
+              <label>
+                사용자 지정 유형 이름
+                <input
+                  value={form.customType}
+                  maxLength={50}
+                  required
+                  onChange={e => setForm({
+                    ...form,
+                    customType: e.target.value,
+                  })}
+                />
+              </label>
+            )}
+
+            <div style={{
+              border: '1px solid var(--border, #d1d5db)',
+              borderRadius: 10,
+              padding: 12,
+              display: 'flex',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 10,
+            }}>
+              <span style={{
+                background: TYPE_COLOR[form.type],
+                color: '#fff',
+                borderRadius: 6,
+                padding: '7px 12px',
+                fontSize: 13,
+                fontWeight: 600,
+              }}>
+                {form.type === 'custom'
+                  ? form.customType.trim() || '사용자 지정'
+                  : POST_TYPES.find(t => t.value === form.type)?.label}
+              </span>
+
+              <span className="hint">
+                관리자 · {getContentDefaults(form.type).manager || '별도 지정 없음'}
+              </span>
+            </div>
+
+            <p className="hint">
+              추천 담당자 · {
+                getContentDefaults(form.type).suggestedAssignees.join(', ')
+                || '직접 지정'
+              }
+            </p>
+
             <label>
               게시 예정일시 (한국 시간)
               <input type="datetime-local" value={form.when} onChange={(e) => setForm({ ...form, when: e.target.value })} required />
             </label>
-            <label>
-              담당자
-              <select value={form.assignee} onChange={(e) => setForm({ ...form, assignee: e.target.value })}>
-                <option value="">담당자 없음</option>
-                {assignable.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.name}
-                  </option>
+            <fieldset style={{
+              border: '1px solid var(--border, #d1d5db)',
+              borderRadius: 10,
+              padding: 12,
+              minWidth: 0,
+            }} disabled={saving}>
+              <legend>담당자 ({form.assignees.length}명)</legend>
+
+              <div className="actions">
+                <button type="button"
+                  className="btn btn-sm btn-ghost"
+                  onClick={() => setForm({
+                    ...form,
+                    assignees: suggestedIds(form.type),
+                  })}>
+                  추천 담당자
+                </button>
+
+                <button type="button"
+                  className="btn btn-sm btn-ghost"
+                  onClick={() => setForm({
+                    ...form,
+                    assignees: assignable.map(person => person.id),
+                  })}>
+                  전체 선택
+                </button>
+
+                <button type="button"
+                  className="btn btn-sm btn-ghost"
+                  onClick={() => setForm({
+                    ...form,
+                    assignees: [],
+                  })}>
+                  선택 해제
+                </button>
+              </div>
+
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))',
+                gap: 10,
+                marginTop: 12,
+              }}>
+                {assignable.map(person => (
+                  <label key={person.id} style={{
+                    display: 'flex',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 8,
+                  }}>
+                    <input
+                      type="checkbox"
+                      style={{ width: 'auto' }}
+                      checked={form.assignees.includes(person.id)}
+                      onChange={() => toggleAssignee(person.id)}
+                    />
+                    {person.name}
+                  </label>
                 ))}
-              </select>
-            </label>
+              </div>
+            </fieldset>
             {assigneeGone && (
-              <p className="hint">현재 담당자는 졸업생이라 고를 수 없어요. 새 담당자를 지정해 주세요.</p>
+              <p className="hint">기존 담당자 중 배정할 수 없는 회원이 있습니다. 저장 시 해당 담당자는 제외됩니다.</p>
             )}
             <label>
               게시 상태
@@ -274,7 +441,7 @@ export default function ContentPlanner() {
             {formError && <p className="msg error" role="alert">{formError}</p>}
             <div className="actions">
               <button className="btn" disabled={saving}>{saving ? '저장 중...' : editingId === null ? '추가하기' : '수정 저장'}</button>
-              <button type="button" className="btn btn-ghost" onClick={closeForm}>취소</button>
+              <button type="button" className="btn btn-ghost" disabled={saving} onClick={closeForm}>취소</button>
             </div>
           </form>
         )}
@@ -300,9 +467,60 @@ export default function ContentPlanner() {
             </button>
           </div>
         </div>
-        <p className="hint">
-          이 주 게시물 {summary.total}건 · {POST_TYPES.map((t) => `${t.label} ${summary.byType[t.value]}`).join(' · ')}
-        </p>
+        <div style={{
+          display: 'flex',
+          alignItems: 'baseline',
+          gap: 8,
+          margin: '16px 0 12px',
+        }}>
+          <span className="hint">이번 주 콘텐츠</span>
+          <strong style={{ fontSize: 24 }}>
+            {summary.total}
+          </strong>
+          <span className="hint">건</span>
+        </div>
+
+        <div
+          aria-label="콘텐츠 유형별 색상 및 주간 집계"
+          style={{
+            display: 'grid',
+            gridTemplateColumns:
+              'repeat(auto-fit, minmax(145px, 1fr))',
+            gap: 8,
+            marginBottom: 18,
+          }}
+        >
+          {visibleTypes.map(type => (
+            <div key={type.value} style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              border: '1px solid var(--border, #d1d5db)',
+              borderRadius: 8,
+              padding: '9px 10px',
+              fontSize: 12,
+            }}>
+              <span
+                aria-hidden="true"
+                style={{
+                  background: TYPE_COLOR[type.value],
+                  width: 11,
+                  height: 11,
+                  borderRadius: 3,
+                  flexShrink: 0,
+                }}
+              />
+              <span style={{ flex: 1 }}>
+                {type.label}
+              </span>
+              <strong style={{
+                fontVariantNumeric: 'tabular-nums',
+              }}>
+                {summary.byType[type.value]}
+              </strong>
+            </div>
+          ))}
+        </div>
         {summary.crowded.length > 0 && (
           <p className="hint warn-text" role="status">
             <span className="badge warn">과밀</span> {summary.crowded.join(', ')}. 게시 일정을 나눠 보세요.
@@ -312,7 +530,17 @@ export default function ContentPlanner() {
         <div ref={gridRef}>
           <div className={compact ? 'week-grid list' : 'week-grid'}>
             {dates.map((date, i) => {
-              const day = byDate.get(date) ?? []
+              const day = [...(byDate.get(date) ?? [])].sort((a, b) => {
+                const memberA = assigneeNames(a)[0] ?? ''
+                const memberB = assigneeNames(b)[0] ?? ''
+
+                if (!memberA && memberB) return 1
+                if (memberA && !memberB) return -1
+
+                return compareMembers(memberA, memberB)
+                  || a.scheduled_at.localeCompare(b.scheduled_at)
+                  || a.id - b.id
+              })
               return (
                 <div key={date} className={date === today ? 'week-day today' : 'week-day'}>
                   <div className="week-day-head">
@@ -323,7 +551,7 @@ export default function ContentPlanner() {
                       <button
                         type="button"
                         className="btn btn-sm btn-ghost week-add"
-                        onClick={() => openAdd(date)}
+                        disabled={saving} onClick={() => openAdd(date)}
                         aria-label={`${shortDate(date)} 콘텐츠 추가`}
                       >
                         +
@@ -335,7 +563,7 @@ export default function ContentPlanner() {
                     : day.map((p) => (
                         <div key={p.id} className="week-ev" style={{ background: TYPE_COLOR[p.post_type] }}>
                           <small>
-                            {kstTimeStr(p.scheduled_at)} · {TYPE_LABEL[p.post_type]}
+                            {kstTimeStr(p.scheduled_at)} · {getTypeLabel(p)}
                           </small>
                           <strong>{p.title}</strong>
                           <small>{assigneeName(p)}</small>
@@ -375,7 +603,7 @@ export default function ContentPlanner() {
                   <div className="section-head">
                     <h3 className="post-title">{p.title}</h3>
                     <span className="badge" style={{ background: TYPE_COLOR[p.post_type], color: '#fff' }}>
-                      {TYPE_LABEL[p.post_type]}
+                      {getTypeLabel(p)}
                     </span>
                   </div>
                   <p className="hint">
@@ -395,16 +623,16 @@ export default function ContentPlanner() {
                   )}
                   {canManage && (
                     <div className="actions">
-                      <button className="btn btn-sm btn-ghost" disabled={busyId === p.id || !prev} onClick={() => prev && swap(p, prev)}>
+                      <button className="btn btn-sm btn-ghost" disabled={saving || busyId !== null || !prev} onClick={() => prev && swap(p, prev)}>
                         앞으로
                       </button>
-                      <button className="btn btn-sm btn-ghost" disabled={busyId === p.id || !next} onClick={() => next && swap(p, next)}>
+                      <button className="btn btn-sm btn-ghost" disabled={saving || busyId !== null || !next} onClick={() => next && swap(p, next)}>
                         뒤로
                       </button>
-                      <button className="btn btn-sm btn-ghost" disabled={busyId === p.id} onClick={() => openEdit(p)}>
+                      <button className="btn btn-sm btn-ghost" disabled={saving || busyId !== null} onClick={() => openEdit(p)}>
                         수정
                       </button>
-                      <button className="btn btn-sm btn-ghost btn-danger" disabled={busyId === p.id} onClick={() => remove(p)}>
+                      <button className="btn btn-sm btn-ghost btn-danger" disabled={saving || busyId !== null} onClick={() => remove(p)}>
                         삭제
                       </button>
                     </div>

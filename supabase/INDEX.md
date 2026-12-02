@@ -16,6 +16,8 @@
 | 34 | 위 날짜들보다 이전(파일 첫 줄에는 "2026-11-17 실행 완료"라고 적혀 있음) |
 | 35~37 | 2026-11-24 |
 | 38 | **미적용**(이 브랜치에는 파일이 없음) |
+| 39 | **미적용**(뉴스 스크랩 업무, 개인 DB 설치 및 주요 기능 테스트 완료) |
+| 40 | **미적용**(뉴스 스크랩 첨부파일, 개인 DB 주요 화면 테스트 완료) |
 
 - 아래 표의 **[검증 전]** 은 "화면·동작을 직접 확인한 기록이 없음"이라는 뜻이고, **적용 여부와는 별개**입니다.
 - 일부 SQL 파일(예: 35~37번)의 맨 위 설명에는 아직 "운영 미적용"이라고 적혀 있습니다. 파일을 만들 때의 설명이며, **현재 상태는 이 절이 기준**입니다(기존 SQL 파일은 고치지 않습니다). 35번 설명의 "압축파일은 application/octet-stream으로 올린다"도 실제와 달랐고, 그래서 37번을 추가했습니다.
@@ -68,6 +70,7 @@
 | 35 | `add_library_archive_ext.sql` | 자료실 첨부에 zip·7z 허용(확장자 CHECK 제약 교체). 2026-11-24 운영 적용 완료 | 파일 끝 `[R]` |
 | 36 | `add_library_size_50mb.sql` | 자료실 첨부 파일 1개당 상한 20MB → 50MB(size_bytes CHECK 제약 교체 + 버킷 file_size_limit). 2026-11-24 운영 적용 완료 | 파일 끝 `[R]` |
 | 37 | `add_library_zip_mime.sql` | 자료실 버킷 허용 MIME에 `application/zip`, `application/x-zip-compressed`, `application/x-7z-compressed` 추가(압축파일 업로드가 거절되던 문제). 2026-11-24 운영 적용 완료 | 파일 끝 `[R]` |
+| 39 | `add_news_scrap_tasks.sql` **[개인 DB 주요 기능 검증·운영 미적용]** | 주차별 뉴스 스크랩 업무 배정, 담당자 제출, 기존 뉴스 게시물 연결 및 삭제 연동. 38번은 별도 브랜치에 있으며 병합 시 실행 순서를 정리합니다. | 파일 끝 `[R]` |
 
 **34번이 가입 함수 파일 중 마지막인 이유:** 이 파일은 가입 확인 함수(`validate_signup`)에서 가입 코드 검사를 뺀 최신 버전입니다. 앞의 옛 파일(3번 등)을 나중에 다시 실행하면 가입 코드 검사가 되살아나서 새 가입이 막힙니다. 옛 파일을 다시 실행했다면 반드시 34번을 마지막에 다시 실행하세요. (35~37번은 자료실 설정만 바꾸고 가입 함수와 무관해서 순서에 영향을 주지 않습니다. 34번 다음에 실행합니다.)
 
@@ -93,6 +96,31 @@
 ### 적용 대기: 38번 토론 워크플로 (미적용, 검토 중)
 `add_debate_workflow.sql`은 `feat/debate-workflow` 브랜치에만 있습니다. 새 테이블 7개와, 기존 `agendas`·`opinions`·`decisions`에 **제한 정책 8개**를 더합니다(토론 세션이 있는 안건에서 기존 방식의 쓰기를 막음). 결정 대기 사항 5가지는 `HANDOVER.md` 10-3에 있습니다. 그 브랜치도 이 `INDEX.md`를 고치므로, 병합할 때 내용이 충돌할 수 있습니다(위 "운영 DB 현재 상태"를 기준으로 맞춥니다).
 
+### 적용 대기: 39번 뉴스 스크랩 업무 (개인 DB 주요 기능 검증, 운영 미적용)
+
+`add_news_scrap_tasks.sql`은 `feat/navigation-task-overhaul` 브랜치에서 작성 중인 신규 SQL입니다.
+
+- 선행 SQL: 1번, 19번, 22번, 30번. 개인 시험은 기존 1~37번 적용 DB를 기준으로 합니다.
+- 신규 테이블 `news_scrap_tasks` 1개, 함수 8개, 트리거 2개, RLS 정책 1개, 명시적 인덱스 2개를 추가합니다.
+- 기존 뉴스 게시물, 댓글, 좋아요, 북마크 및 콘텐츠 플래너의 테이블과 정책은 변경하지 않습니다.
+- 업무 주차는 한국 시간 기준 월요일부터 일요일까지입니다.
+- 승인된 현재 부원은 업무를 열람할 수 있으며, 졸업생에게는 신규 업무를 공개하지 않습니다.
+- 업무 배정 및 관리는 기존 관리자 권한을 사용합니다.
+- 지정된 담당자만 제출할 수 있으며 관리자 대리 제출은 허용하지 않습니다.
+- 업무당 게시물은 1개만 연결합니다.
+- 제출 완료된 업무는 담당자 변경 및 업무 삭제를 허용하지 않습니다.
+- 지난 주차의 미제출 업무도 제출할 수 있습니다.
+- 제출 게시물을 삭제하면 업무는 유지되고 미제출 상태로 복귀합니다.
+- 기존 자유 스크랩 작성 및 수정 기능은 유지합니다.
+- 첨부파일 기능은 SQL 40번에서 별도로 추가했습니다.
+- 현재 설치 SQL은 최종 검토 전 실수 실행 방지를 위해 `rollback;`으로 끝납니다.
+- 개인 DB 설치, 기본 업무 RPC 및 롤백 테스트, 관리자·부원·졸업생 주요 화면 테스트를 완료했습니다.
+- 동시 요청 및 전체 통합 검증은 아직 진행하지 않았습니다.
+- 운영 적용은 관리자 검토 및 백업 이후에만 진행합니다.
+- 삭제형 롤백은 프런트엔드 복구 및 신규 업무 데이터 백업 이후에만 진행합니다.
+- 롤백 시 기존 뉴스 게시물은 유지하지만 업무 배정 및 연결 정보는 별도 복원 절차가 필요합니다.
+- 토론 SQL 38번과 병합할 때 기존 시험 및 롤백 기록을 보존하고 적용 순서를 재정리합니다.
+
 ## 함수를 덮어쓰는 파일(다시 실행하면 최신 내용이 옛 내용으로 바뀝니다)
 
 | 함수 | 정의하는 파일(실행 순서) | 지금 쓰는 최신 버전 |
@@ -108,3 +136,86 @@
 - `copy_*.sql`: 예전 데이터를 새 테이블로 복사하는 SQL(선택).
 - `logon_*.sql`: LOG:ON에서 가져온 포트폴리오·앨범·사진 기능.
 - 새 SQL 파일을 만들 때는 맨 위에 설명, 맨 아래에 `[R]` 되돌리기 주석을 넣고, 기존 패턴(`is_approved()`, `is_officer()`, `security definer` + `set search_path = ''`, RLS 켜기)을 따릅니다.
+
+### 40. add_insight_attachments.sql
+
+- Purpose: News scrap image and document attachments.
+- Dependencies: schema.sql, add_logistics_insight.sql.
+- Storage: private logon-insights bucket.
+- Limits: 5 files per post, 10 MB per file.
+- Personal test DB: installed.
+- Frontend build: PASS.
+- Admin, member, alumni browser tests: PASS.
+- Production DB: NOT APPLIED.
+- Concurrent requests and failure recovery: pending final integration tests.
+- Transaction: rollback retained in source.
+
+
+### 41. add_insight_attachment_hardening.sql
+
+- Purpose: Attachment permission hardening.
+- Dependency: SQL 40.
+- Personal test DB: installed.
+- Admin attachment deletion: PASS.
+- Member removal and permanent account deletion: PASS.
+- Existing posts and attachments preserved: PASS.
+- Concurrent requests and failure recovery: not fully verified.
+- Production DB: NOT APPLIED.
+- Transaction: rollback retained in source.
+
+
+## SQL 39~41 운영 적용 주의사항
+
+- 개인 시험 DB 적용 및 주요 기능 검증 완료.
+- 운영 DB에는 아직 적용하지 않았습니다.
+- SQL 38은 별도 브랜치 병합 시 확인합니다.
+- SQL 39~41 원본은 rollback으로 종료됩니다.
+- 운영 적용 시 관리자 검토 및 백업 후 별도 적용본을 사용합니다.
+- 적용 순서: SQL 39 -> SQL 40 -> SQL 41.
+- 동시 업로드·삭제 및 네트워크 장애 복구는 추가 검증이 필요합니다.
+- 프런트엔드 배포 전 운영 DB 적용 여부를 확인합니다.
+
+
+## Final integration verification
+
+- Frontend production build: PASS.
+- Admin, member and alumni browser tests: PASS.
+- Member removal and permanent deletion: PASS.
+- Duplicate task submission test: PASS.
+- Concurrent attachment registration test: PASS.
+- Network interruption and retry test: PASS.
+- Final attachment metadata count: 0.
+- Final storage object count: 0.
+- Orphan storage objects: 0.
+- Missing attachment files: 0.
+- Exhaustive server-side concurrency testing: pending.
+- SQL 39~41 production deployment: NOT APPLIED.
+- SQL 38 integration: pending branch merge.
+
+
+### 42. add_content_planner_overhaul.sql
+
+- Purpose: Content planner and organization overhaul.
+- Dependencies: add_content_posts.sql, add_content_permissions.sql.
+- Supports eight content types, custom types and legacy types.
+- Supports multiple assignees per content post.
+- Existing assignees are migrated to the new relation.
+- Content creation and editing use save_content_post RPC.
+- Assigned members can update shared content progress.
+- Direct content insert and update are restricted.
+- Personal test DB: installed.
+- Frontend production build: PASS.
+- Browser integration tests: user reported PASS.
+- Production DB: NOT APPLIED.
+- Transaction: rollback retained in source.
+
+## SQL 39-42 deployment notes
+
+- SQL 38 integration remains pending.
+- Deployment order for this branch: 39 -> 40 -> 41 -> 42.
+- Verify SQL 38 compatibility before production deployment.
+- Back up production data and storage before applying changes.
+- SQL 42 is not backward compatible with legacy frontend writes.
+- Coordinate database migration and frontend deployment.
+- Do not rerun previously installed migrations blindly.
+- Exhaustive server-side concurrency testing remains pending.

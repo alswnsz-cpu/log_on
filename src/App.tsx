@@ -9,6 +9,7 @@ import StatusScreen from './auth/StatusScreen'
 import Layout from './components/Layout'
 import ScheduleTabs from './components/ScheduleTabs'
 import ActivityTabs from './components/ActivityTabs'
+import TaskTabs from './components/TaskTabs'
 import StartAtHub, { ResetStartAtHub } from './components/StartAtHub'
 import Calendar from './pages/Calendar'
 import Hub from './pages/Hub'
@@ -30,6 +31,7 @@ import Campus from './pages/explore/Campus'
 import External from './pages/explore/External'
 import MeetingNotes from './pages/MeetingNotes'
 import ContentPlanner from './pages/ContentPlanner'
+import Organization from './pages/Organization'
 import ContentTasks from './pages/ContentTasks'
 import ActivityRecords from './pages/ActivityRecords'
 import Projects from './pages/Projects'
@@ -109,7 +111,12 @@ function ApprovedApp({ userId }: { userId: string }) {
             <Route path="members" element={<><ScheduleTabs alumni={alumni} open={open} /><Members /></>} />
             <Route path="meetings" element={<MeetingNotes />} />
             <Route path="content" element={<ContentPlanner />} />
-            <Route path="tasks" element={<ContentTasks />} />
+            <Route path="organization" element={
+              alumni || !alumniVerified
+                ? <Navigate to="/" replace />
+                : <Organization />
+            } />
+            <Route path="tasks" element={alumni ? <Navigate to="/logistics-insight" replace /> : <><TaskTabs alumni={alumni} /><ContentTasks /></>} />
             <Route path="records" element={<><ActivityTabs /><ActivityRecords /></>} />
             <Route path="projects" element={<><ActivityTabs /><Projects /></>} />
             <Route path="notes" element={<Navigate to="/records" replace />} />
@@ -119,7 +126,7 @@ function ApprovedApp({ userId }: { userId: string }) {
             <Route path="decisions" element={<Navigate to="/agendas?tab=decided" replace />} />
             <Route path="archive" element={<Archive />} />
             <Route path="archive/:id" element={<AlbumDetail />} />
-            <Route path="logistics-insight" element={<LogisticsInsight />} />
+            <Route path="logistics-insight" element={<><TaskTabs alumni={alumni} /><LogisticsInsight /></>} />
             <Route path="resource-library" element={<ResourceLibrary />} />
             <Route path="career-hub" element={<CareerHub />} />
             <Route path="notices" element={<Notice />} />

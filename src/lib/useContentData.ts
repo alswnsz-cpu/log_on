@@ -1,3 +1,4 @@
+import { compareMembers } from './organization'
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { POST_COLUMNS, type ContentPost } from './contentPlanner'
@@ -33,7 +34,11 @@ export function useContentData(enabled: boolean) {
       setPosts(p.data as ContentPost[])
       setNames(new Map(people.map((x) => [x.id, x.name])))
       // 졸업생은 담당자로 지정할 수 없다
-      setAssignable(people.filter((x) => !alumniIds.has(x.id)))
+      setAssignable(
+        people
+          .filter(x => !alumniIds.has(x.id))
+          .sort((a, b) => compareMembers(a.name, b.name))
+      )
     }
     setLoading(false)
   }, [])

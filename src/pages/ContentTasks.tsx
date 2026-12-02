@@ -1,8 +1,10 @@
+import { compareMembers } from '../lib/organization'
+import { getAssigneeIds, getTypeLabel } from '../lib/contentPlanner'
 import { useState } from 'react'
 import { useAuth } from '../auth/useAuth'
 import { useLayoutContext } from '../components/layout-context'
 import PostProgress from '../components/PostProgress'
-import { TYPE_COLOR, TYPE_LABEL, formatKst, isOpen, type ContentPost } from '../lib/contentPlanner'
+import { TYPE_COLOR, formatKst, isOpen, type ContentPost } from '../lib/contentPlanner'
 import { useContentData } from '../lib/useContentData'
 
 interface Group {
@@ -32,10 +34,10 @@ export default function ContentTasks() {
 
   // 담당자로 지정할 수 있는 사람 전체 + 게시물에 담당자로 적힌 사람(졸업·탈퇴 포함) + 담당자 없음
   const ids = new Set<string>(assignable.map((x) => x.id))
-  for (const p of posts) if (p.assignee_id) ids.add(p.assignee_id)
+  for (const p of posts) for (const id of getAssigneeIds(p)) ids.add(id)
 
   const groups: Group[] = [...ids].map((id) => {
-    const mine = posts.filter((p) => p.assignee_id === id)
+    const mine = posts.filter(p => getAssigneeIds(p).includes(id))
     return {
       id,
       name: names.get(id) ?? '탈퇴한 부원',
@@ -43,11 +45,15 @@ export default function ContentTasks() {
       doneCount: mine.filter((p) => !isOpen(p)).length,
     }
   })
-  const unassigned = posts.filter((p) => p.assignee_id === null)
+  const unassigned = posts.filter(p => getAssigneeIds(p).length === 0)
   if (unassigned.length > 0) {
     groups.push({ id: null, name: '담당자 없음', open: unassigned.filter(isOpen), doneCount: unassigned.filter((p) => !isOpen(p)).length })
   }
-  groups.sort((a, b) => b.open.length - a.open.length || a.name.localeCompare(b.name, 'ko'))
+  groups.sort((a, b) => {
+    if (a.id === null && b.id !== null) return 1
+    if (a.id !== null && b.id === null) return -1
+    return compareMembers(a.name, b.name)
+  })
 
   return (
     <>
@@ -80,7 +86,7 @@ export default function ContentTasks() {
                       <div className="section-head">
                         <h3 className="post-title">{p.title}</h3>
                         <span className="badge" style={{ background: TYPE_COLOR[p.post_type], color: '#fff' }}>
-                          {TYPE_LABEL[p.post_type]}
+                          {getTypeLabel(p)}
                         </span>
                       </div>
                       <p className="hint">{formatKst(p.scheduled_at)}</p>

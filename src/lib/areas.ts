@@ -28,13 +28,13 @@ export const AREAS: Area[] = [
     key: 'plan',
     label: '활동 일정',
     description: '달력과 시간표, 공통 시간을 확인해요.',
-    paths: ['/calendar', '/schedule', '/common', '/members', '/meetings', '/content', '/tasks', '/notices'],
+    paths: ['/calendar', '/schedule', '/common', '/members', '/meetings', '/content', '/notices', '/organization'],
     items: [
       { label: '달력', to: '/calendar' },
       { label: '공지사항', to: '/notices' },
       { label: '시간표', to: '/schedule' },
       { label: '콘텐츠 플래너', to: '/content', hideForAlumni: true },
-      { label: '담당자별 업무', to: '/tasks', hideForAlumni: true },
+      { label: '조직도', to: '/organization', hideForAlumni: true },
       { label: '회의 변경 이력', to: '/meetings' },
     ],
   },
@@ -42,11 +42,11 @@ export const AREAS: Area[] = [
     key: 'records',
     label: '활동 기록',
     description: '활동 기록과 토론, 활동 사진을 모아 봐요.',
-    paths: ['/records', '/projects', '/agendas', '/decisions', '/archive', '/logistics-insight', '/resource-library'],
+    paths: ['/records', '/projects', '/agendas', '/decisions', '/tasks', '/archive', '/logistics-insight', '/resource-library'],
     items: [
       { label: '활동 기록', to: '/records' },
+      { label: '개인 업무', to: '/tasks' },
       { label: '아카이브', to: '/archive' },
-      { label: '물류 인사이트', to: '/logistics-insight' },
       { label: '자료실', to: '/resource-library' },
     ],
   },
@@ -98,6 +98,8 @@ export function visibleItems(area: Area, alumni: boolean): AreaItem[] {
     .map((item) =>
       alumni && area.key === 'plan' && item.to === '/schedule'
         ? { ...item, to: '/members' }
-        : item,
+        : alumni && area.key === 'records' && item.to === '/tasks'
+          ? { ...item, to: '/logistics-insight' }
+          : item,
     )
 }
