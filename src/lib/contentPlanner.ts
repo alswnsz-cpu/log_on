@@ -1,14 +1,25 @@
+import {
+  CONTENT_TYPES,
+  DEFAULT_CUSTOM_COLOR,
+  type ContentTypeId,
+} from './contentTypes'
+
 import { addDays } from './calendar'
 
 /** 콘텐츠 플래너(인스타그램 게시 일정)의 종류·상태와, 한국 시간 계산, 과밀·간격 점검 규칙. */
 
-export type PostType = 'card_news' | 'reels' | 'live'
+export type PostType = ContentTypeId | 'card_news' | 'reels' | 'live'
 export type PostStatus = 'planning' | 'producing' | 'reviewing' | 'scheduled' | 'published'
 
 export const POST_TYPES: { value: PostType; label: string }[] = [
-  { value: 'card_news', label: '카드뉴스' },
-  { value: 'reels', label: '릴스' },
-  { value: 'live', label: '실시간 콘텐츠' },
+  ...CONTENT_TYPES.map(t => ({
+    value: t.id,
+    label: t.name,
+  })),
+  { value: 'custom', label: '사용자 지정' },
+  { value: 'card_news', label: '카드뉴스 (기존)' },
+  { value: 'reels', label: '릴스 (기존)' },
+  { value: 'live', label: '실시간 콘텐츠 (기존)' },
 ]
 
 /** 게시 상태(진행 순서대로) */
@@ -21,10 +32,14 @@ export const POST_STATUSES: { value: PostStatus; label: string }[] = [
 ]
 
 export const TYPE_LABEL: Record<PostType, string> = {
-  card_news: '카드뉴스',
-  reels: '릴스',
-  live: '실시간 콘텐츠',
-}
+  ...Object.fromEntries(
+    CONTENT_TYPES.map(t => [t.id, t.name])
+  ),
+  card_news: '카드뉴스 (기존)',
+  reels: '릴스 (기존)',
+  live: '실시간 콘텐츠 (기존)',
+  custom: '사용자 지정',
+} as Record<PostType, string>
 
 export const STATUS_LABEL: Record<PostStatus, string> = {
   planning: '기획 중',
@@ -36,10 +51,14 @@ export const STATUS_LABEL: Record<PostStatus, string> = {
 
 /** 유형별 표시 색(흰 글자가 읽히는 진한 색) */
 export const TYPE_COLOR: Record<PostType, string> = {
-  card_news: '#2454db', // 브랜드 파랑(theme.css 의 --brand-600 과 같은 값)
-  reels: '#db2777',
-  live: '#0f766e',
-}
+  ...Object.fromEntries(
+    CONTENT_TYPES.map(t => [t.id, t.color])
+  ),
+  card_news: '#526C9C',
+  reels: '#805B8D',
+  live: '#8D7657',
+  custom: DEFAULT_CUSTOM_COLOR,
+} as Record<PostType, string>
 
 export interface ContentPost {
   id: number
@@ -47,13 +66,15 @@ export interface ContentPost {
   post_type: PostType
   scheduled_at: string
   assignee_id: string | null
+  custom_type_name: string | null
+  content_post_assignees: { user_id: string }[]
   status: PostStatus
   review_done: boolean
   caption: string | null
   material_url: string | null
 }
 
-export const POST_COLUMNS = 'id, title, post_type, scheduled_at, assignee_id, status, review_done, caption, material_url'
+export const POST_COLUMNS = 'id, title, post_type, scheduled_at, assignee_id, status, review_done, caption, material_url, custom_type_name, content_post_assignees(user_id)'
 
 /** 미완료: 게시 상태가 "게시 완료"가 아닌 것 */
 export const isOpen = (p: Pick<ContentPost, 'status'>) => p.status !== 'published'
@@ -144,7 +165,9 @@ export interface WeekSummary {
 /** 월요일 monday 로 시작하는 한 주(한국 시간)의 게시물 수와 과밀 여부 */
 export function summarizeWeek(posts: ContentPost[], monday: string): WeekSummary {
   const sunday = addDays(monday, 6)
-  const byType: Record<PostType, number> = { card_news: 0, reels: 0, live: 0 }
+  const byType = Object.fromEntries(
+    POST_TYPES.map(type => [type.value, 0])
+  ) as Record<PostType, number>
   let total = 0
   let weekend = 0
   for (const p of posts) {
@@ -181,4 +204,20 @@ export function tightGaps(posts: ContentPost[]): Map<number, string[]> {
     add(prev.id, `다음 게시물과 ${hoursLabel(hours)} 간격`)
   }
   return notes
+}
+
+
+export function getAssigneeIds(post: ContentPost): string[] {
+  return [
+    ...new Set(
+      (post.content_post_assignees ?? [])
+        .map(item => item.user_id)
+    ),
+  ]
+}
+
+export function getTypeLabel(post: ContentPost): string {
+  return post.post_type === 'custom'
+    ? post.custom_type_name || TYPE_LABEL.custom
+    : TYPE_LABEL[post.post_type]
 }
