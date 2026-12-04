@@ -1,6 +1,6 @@
 -- LOG:ON SQL 40: News scrap attachments
 -- Requires schema.sql and add_logistics_insight.sql.
--- Draft: test database only.
+-- Personal DB functional tests completed; production not applied; final migration execution tests completed.
 -- Existing insight posts and task policies remain unchanged.
 
 begin;
@@ -219,7 +219,7 @@ create policy insight_storage_delete
 -- Delete: remove storage file, then metadata.
 -- Delete post only after attachments are removed.
 
-rollback;
+commit;
 
 -- [R] Rollback after frontend rollback and data backup.
 -- Empty the bucket through Storage API first.

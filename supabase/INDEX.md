@@ -270,3 +270,49 @@
 - Production backup and recovery verification: PENDING.
 - Exhaustive server-side concurrency testing: PENDING.
 - Bundle size warning: non-blocking.
+
+## Final migration verification (2026-12-04)
+
+Environment: isolated personal Supabase project.
+Production database: NOT APPLIED.
+
+| Verification | Result |
+|---|---|
+| Baseline SQL 01-37 installation | PASS 37/37 |
+| Synthetic legacy data creation | PASS |
+| SQL 38-42 intentional error execution | PASS 5/5 |
+| SQL 38-42 original installation | PASS 5/5 |
+| SQL 38-42 duplicate rejection | PASS 5/5 |
+| Legacy data counts and assignment migration | PASS |
+| Installation and permission checks | PASS 15/15 |
+| SQL 42 rollback verification | PASS 10/10 |
+| SQL 42 reinstall and backup restoration | PASS 6/6 |
+
+### Data preservation
+
+- Legacy profiles: 5
+- Legacy agendas: 2
+- Legacy opinions: 4
+- Legacy content posts: 5
+- Legacy assigned posts: 4
+- Migrated assignment rows: 4
+- Rollback test posts: 6
+- Rollback test assignment rows: 7
+- Restored posts: 6
+- Restored assignment rows: 7
+
+### Verification scope and deployment restrictions
+
+- Results are based on operator-reported personal DB tests.
+- Original installation SQL was executed in Supabase SQL Editor.
+- Intentional errors were injected before COMMIT in test-only copies.
+- Full per-migration schema snapshots were not compared.
+- SQL 41 function body was verified against the source.
+- SQL 42 rollback preserves original types and multiple assignments
+  in a restricted backup schema.
+- Reinstallation requires explicit backup data restoration.
+- Original update timestamps are not guaranteed to be restored.
+- Production rollback type conversion requires administrator approval.
+- Production database and Storage backups remain mandatory.
+- Coordinate SQL 42 with frontend deployment.
+- Production changes require separate approval.

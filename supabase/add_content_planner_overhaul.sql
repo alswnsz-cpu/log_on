@@ -1,6 +1,8 @@
 -- LOG:ON SQL 42
 -- Content planner types and multiple assignees.
--- Personal test database only.
+-- Requires add_content_permissions.sql and add_content_posts.sql.
+-- Coordinate frontend deployment; legacy direct writes are revoked.
+-- Personal DB functional tests completed; production not applied; final migration execution tests completed.
 
 begin;
 
@@ -348,7 +350,7 @@ alter policy content_posts_delete
         and public.can_manage_content() is true
     );
 
-rollback;
+commit;
 
 -- [R] Rollback procedure must be reviewed before deployment.
 -- Preserve existing posts and multiple-assignee data.

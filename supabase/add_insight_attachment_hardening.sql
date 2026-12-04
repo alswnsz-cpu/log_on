@@ -1,8 +1,31 @@
 -- LOG:ON SQL 41: Insight attachment permission hardening
 -- Requires SQL 40.
--- Draft: test database only.
+-- Personal DB functional tests completed; production not applied; final migration execution tests completed.
 
 begin;
+
+-- Reject duplicate execution or an unexpected SQL 40 definition.
+select 1 / case when exists (
+    select 1
+    from pg_catalog.pg_proc p
+    where p.oid = to_regprocedure(
+        'public.insight_attachment_file_absent(text)'
+    )
+    and regexp_replace(
+        p.prosrc, '[[:space:]]+', '', 'g'
+    ) = regexp_replace(
+        $expected$
+        select not exists (
+            select 1
+            from storage.objects o
+            where o.bucket_id = 'logon-insights'
+              and o.name = p_path
+        );
+        $expected$,
+        '[[:space:]]+', '', 'g'
+    )
+) then 1 else 0 end as sql_41_precondition;
+
 
 create or replace function public.insight_attachment_file_absent(
     p_path text
@@ -42,6 +65,6 @@ grant execute
     on function public.insight_attachment_file_absent(text)
     to authenticated;
 
-rollback;
+commit;
 
 -- [R] Restore the original function definition from SQL 40.
