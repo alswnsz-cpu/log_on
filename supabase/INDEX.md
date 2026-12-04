@@ -6,7 +6,7 @@
 > **[개인 DB 적용 확인]** 2026-11-26 개인 시험용 Supabase에서 SQL 1~37번 순차 적용을 확인했습니다. SQL 38번은 2026-11-27까지 1·2차 시험 및 롤백을 진행했습니다. 전체 기능의 동작 및 권한 검증을 의미하지는 않습니다. 운영 적용 전 반드시 별도 시험과 백업을 진행합니다.
 
 ## 운영 DB 현재 상태
-**SQL 1~37번이 모두 적용돼 있습니다.** 38번(`add_debate_workflow.sql`, 토론 워크플로)은 `feat/debate-workflow` 브랜치에만 있고 **미적용**입니다(개인 DB 1·2차 시험 및 롤백 완료, 관리자 최종 검토 대기). 선택 파일 `copy_*.sql` 2개는 실행하지 않았습니다.
+**SQL 1~37번이 모두 적용돼 있습니다.** SQL 38~42번은 최종 통합 브랜치 `feat/logon-final-clean`에 포함되어 있으며 개인 DB 설치 시험을 완료했습니다. 운영 DB에는 아직 적용하지 않았습니다. 운영 관리자가 백업 후 38→39→40→41→42 순서로 적용합니다. 선택 파일 `copy_*.sql` 2개는 실행하지 않았습니다.
 
 | 번호 | 운영 적용일 |
 |---|---|
@@ -73,7 +73,7 @@
 | 36 | `add_library_size_50mb.sql` | 자료실 첨부 파일 1개당 상한 20MB → 50MB(size_bytes CHECK 제약 교체 + 버킷 file_size_limit). 2026-11-24 운영 적용 완료 | 파일 끝 `[R]` |
 | 37 | `add_library_zip_mime.sql` | 자료실 버킷 허용 MIME에 `application/zip`, `application/x-zip-compressed`, `application/x-7z-compressed` 추가(압축파일 업로드가 거절되던 문제). 2026-11-24 운영 적용 완료 | 파일 끝 `[R]` |
 | 38 | `add_debate_workflow.sql` **[개인 DB 시험 완료·운영 미적용]** | 단계별 토론 시스템, 신규 테이블 7개, 기존 테이블 agendas·opinions·decisions에 제한 정책 8개 추가(세션이 있는 안건에서 기존 방식 차단), MVP 익명 투표, 최종 통계 보존. **운영 미적용** | 파일 끝 `[R]` |
-| 39 | `add_news_scrap_tasks.sql` **[개인 DB 주요 기능 검증·운영 미적용]** | 주차별 뉴스 스크랩 업무 배정, 담당자 제출, 기존 뉴스 게시물 연결 및 삭제 연동. 38번과 함께 통합하며 운영 적용 전 호환성을 검증합니다. | 파일 끝 `[R]` |
+| 39 | `add_news_scrap_tasks.sql` **[개인 DB 주요 기능 검증·운영 미적용]** | 주차별 뉴스 스크랩 업무 배정, 담당자 제출, 기존 뉴스 게시물 연결 및 삭제 연동. 38번과 통합 완료했으며 운영 적용 전 백업 및 최종 점검이 필요합니다. | 파일 끝 `[R]` |
 
 **34번이 가입 함수 파일 중 마지막인 이유:** 이 파일은 가입 확인 함수(`validate_signup`)에서 가입 코드 검사를 뺀 최신 버전입니다. 앞의 옛 파일(3번 등)을 나중에 다시 실행하면 가입 코드 검사가 되살아나서 새 가입이 막힙니다. 옛 파일을 다시 실행했다면 반드시 34번을 마지막에 다시 실행하세요. (35~37번은 자료실 설정만 바꾸고 가입 함수와 무관해서 순서에 영향을 주지 않습니다. 34번 다음에 실행합니다.)
 
@@ -101,7 +101,7 @@
 
 ### 적용 대기: 39번 뉴스 스크랩 업무 (개인 DB 주요 기능 검증, 운영 미적용)
 
-`add_news_scrap_tasks.sql`은 `feat/navigation-task-overhaul` 브랜치에서 작성 중인 신규 SQL입니다.
+`add_news_scrap_tasks.sql`은 최종 통합 브랜치 `feat/logon-final-clean`에 포함되어 있으며 개인 DB 주요 기능 및 설치 시험을 완료했습니다. 운영 DB에는 아직 적용하지 않았습니다.
 
 - 선행 SQL: 1번, 19번, 22번, 30번. 개인 시험은 기존 1~37번 적용 DB를 기준으로 합니다.
 - 신규 테이블 `news_scrap_tasks` 1개, 함수 8개, 트리거 2개, RLS 정책 1개, 명시적 인덱스 2개를 추가합니다.
@@ -122,7 +122,7 @@
 - 운영 적용은 관리자 검토 및 백업 이후에만 진행합니다.
 - 삭제형 롤백은 프런트엔드 복구 및 신규 업무 데이터 백업 이후에만 진행합니다.
 - 롤백 시 기존 뉴스 게시물은 유지하지만 업무 배정 및 연결 정보는 별도 복원 절차가 필요합니다.
-- 토론 SQL 38번과 병합할 때 기존 시험 및 롤백 기록을 보존하고 적용 순서를 재정리합니다.
+- 토론 SQL 38번과 통합 완료했으며 기존 시험 및 롤백 기록을 보존합니다. 설치 순서는 38→39→40→41→42입니다.
 
 ## 함수를 덮어쓰는 파일(다시 실행하면 최신 내용이 옛 내용으로 바뀝니다)
 
@@ -140,7 +140,7 @@
 - `logon_*.sql`: LOG:ON에서 가져온 포트폴리오·앨범·사진 기능.
 - 새 SQL 파일을 만들 때는 맨 위에 설명, 맨 아래에 `[R]` 되돌리기 주석을 넣고, 기존 패턴(`is_approved()`, `is_officer()`, `security definer` + `set search_path = ''`, RLS 켜기)을 따릅니다.
 
-## 38번 단계별 토론 시스템 예정 변경 사항 [개인 DB 시험 완료·운영 미적용]
+## 38번 단계별 토론 시스템 변경 사항 [개인 DB 시험 완료·운영 미적용]
 
 - 기존 테이블의 컬럼 및 제약 조건 변경과 기존 데이터 이전은 없다.
 - 기존 안건은 토론 세션을 생성하지 않으므로 찬성·반대·보류, 결론 확정, 다시 논의하기 기능을 유지한다.
@@ -406,8 +406,10 @@ Production database: NOT APPLIED.
 
 ## HWP/HWPX attachment verification
 
-- HWP/HWPX attachment support is implemented.
-- Actual browser upload/download verification was deferred
-  due to test-account authentication issues.
-- Device compatibility and actual file acceptance remain unverified.
-- Production database was not modified.
+- 업로드 직전에 `new File()`로 확장자별 MIME 타입을 지정하도록 수정했습니다.
+- HWP, HWPX, PDF, DOCX, PPTX 및 지원 이미지 형식에 공통 적용합니다.
+- Node.js 로컬 MIME 회귀 시험 18건 통과: 9개 확장자에 대해 application/octet-stream 및 빈 MIME 입력을 시험했습니다.
+- 파일명, 크기, 원본 바이트, 수정 시각 보존 및 multipart Content-Type을 확인했습니다.
+- 실제 HWP/HWPX 문서 대신 시험용 바이트를 사용했으며 실제 Storage 서버에 요청하지 않았습니다.
+- 개인 DB 실물 업로드·다운로드 및 한글 미설치 기기 시험은 로그인 문제로 미검증 상태입니다.
+- 운영 DB는 변경하지 않았습니다.

@@ -103,9 +103,15 @@ export async function uploadAttachment(
   const attachment = record.data as InsightAttachment
 
   try {
+    // Normalize the multipart MIME type independently of the OS.
+    const uploadFile = new File([file], file.name, {
+      type: MIME[ext],
+      lastModified: file.lastModified,
+    })
+
     const uploaded = await supabase.storage
       .from(INSIGHT_BUCKET)
-      .upload(path, file, {
+      .upload(path, uploadFile, {
         contentType: MIME[ext],
         upsert: false,
       })
